@@ -14,11 +14,8 @@ RADIUS authentifie les utilisateurs du Wi-Fi d'entreprise (802.1X), des VPN et d
 
 Comment déployer un service RADIUS de façon **100 % reproductible**, vérifier en continu qu'il **authentifie réellement** (et pas seulement que le conteneur tourne), et **prévenir l'administrateur** en cas de panne ?
 
-### 1.3 Origine du sujet
 
-[À compléter : intérêt personnel pour la sécurité réseau / besoin observé en entreprise, etc.]
-
-### 1.4 Objectifs
+### 1.3 Objectifs
 
 - Déployer toute l'infrastructure à partir des seuls playbooks Ansible, sur une VM vierge.
 - Superviser le fonctionnement réel : une sonde effectue une vraie authentification toutes les 15 s.
