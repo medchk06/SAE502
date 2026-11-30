@@ -1,0 +1,14 @@
+- name: Déploiement complet de l'infrastructure RADIUS supervisée
+  hosts: all
+  become: true
+  roles:
+    - prerequisites
+    - security
+    - freeradius
+    - radius_probe
+    - prometheus
+    - mailpit
+    - alertmanager
+    - grafana
+    - stack
+    - validation
