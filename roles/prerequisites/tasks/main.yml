@@ -1,3 +1,39 @@
-#SPDX-License-Identifier: MIT-0
----
-# tasks file for roles/prerequisites
+- name: Paquets de base
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, python3-docker, python3-passlib, ufw]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Dépôt officiel Docker
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/ubuntu
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    components: stable
+    architectures: amd64
+    signed_by: https://download.docker.com/linux/ubuntu/gpg
+
+- name: Installation de Docker et du plugin Compose
+  ansible.builtin.apt:
+    name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+    update_cache: true
+
+- name: Docker démarré au boot
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Utilisateur dans le groupe docker
+  ansible.builtin.user:
+    name: "{{ admin_user }}"
+    groups: docker
+    append: true
+
+- name: Arborescence du projet
+  ansible.builtin.file:
+    path: "{{ sae_dir }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: [freeradius, probe, prometheus, alertmanager, grafana, pki]
