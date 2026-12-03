@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+server status {
+    listen {
+        type = status
+        ipaddr = *
+        port = 18121
+    }
+
+    client sonde_status {
+        ipaddr = {{ ips.probe }}
+        secret = {{ vault_radius_status_secret }}
+        require_message_authenticator = yes
+    }
+
+    authorize {
+        ok
+        Autz-Type Status-Server {
+            ok
+        }
+    }
+}
