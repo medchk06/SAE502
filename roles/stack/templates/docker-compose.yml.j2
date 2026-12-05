@@ -39,7 +39,6 @@ services:
       {{ radius_net.name }}:
         ipv4_address: {{ ips.probe }}
 
-{# --- services activés aux étapes suivantes ---
   prometheus:
     image: prom/prometheus:{{ versions.prometheus }}
     container_name: ct-prometheus
@@ -52,6 +51,7 @@ services:
       {{ radius_net.name }}:
         ipv4_address: {{ ips.prometheus }}
 
+{# --- services activés aux étapes suivantes ---
   alertmanager:
     image: prom/alertmanager:{{ versions.alertmanager }}
     container_name: ct-alertmanager

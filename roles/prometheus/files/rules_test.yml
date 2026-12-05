@@ -1,0 +1,19 @@
+rule_files:
+  - rules.yml
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'radius_up{job="radius_probe",instance="probe:9100"}'
+        values: '1 1 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: RadiusDown
+        exp_alerts: []
+      - eval_time: 90s
+        alertname: RadiusDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: radius_probe, instance: "probe:9100" }
+            exp_annotations:
+              summary: "FreeRADIUS ne répond plus"
+              description: "Aucune réponse au Status-Server depuis 30 s."

@@ -1,0 +1,50 @@
+groups:
+  - name: radius
+    rules:
+      - alert: RadiusDown
+        expr: radius_up == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "FreeRADIUS ne répond plus"
+          description: "Aucune réponse au Status-Server depuis 30 s."
+
+      - alert: RadiusAuthFailing
+        expr: radius_up == 1 and on() radius_auth_ok{case="valid"} == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "Un compte valide est refusé"
+          description: "Le serveur répond mais refuse sonde_ok (secret ou comptes cassés ?)."
+
+      - alert: RadiusAcceptsInvalid
+        expr: radius_up == 1 and on() radius_auth_ok{case="invalid"} == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "Un mauvais mot de passe est accepté"
+          description: "FAILLE : le serveur accepte un mot de passe faux."
+
+      - alert: RadiusSlow
+        expr: radius_auth_duration_seconds{case="valid"} > 1
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "FreeRADIUS lent"
+          description: "Temps de réponse : {{ $value | humanizeDuration }}."
+
+      - alert: RadiusStatusDown
+        expr: radius_up == 1 and radius_status_up == 0
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Statistiques FreeRADIUS indisponibles"
+          description: "L'authentification fonctionne mais le serveur de statut (18121) ne répond plus."
+
+      - alert: RadiusProbeDown
+        expr: up{job="radius_probe"} == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "La sonde ne répond plus"
+          description: "Supervision aveugle : ct-probe ne répond pas."
