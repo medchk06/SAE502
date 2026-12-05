@@ -1,3 +1,47 @@
 #SPDX-License-Identifier: MIT-0
 ---
 # tasks file for roles/radius_probe
+- name: Copie du code de la sonde
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/probe/{{ item }}"
+    dest: "{{ sae_dir }}/probe/build/"
+    mode: "0644"
+  loop: [probe.py, Dockerfile, requirements.txt]
+
+- name: Empreinte du code (pour le tag de l'image)
+  ansible.builtin.stat:
+    path: "{{ sae_dir }}/probe/build/{{ item }}"
+    checksum_algorithm: sha1
+  loop: [probe.py, Dockerfile, requirements.txt]
+  register: probe_files
+
+- name: Calcul du tag
+  ansible.builtin.set_fact:
+    probe_tag: "{{ (probe_files.results | map(attribute='stat.checksum') | join) | hash('sha1') | truncate(12, True, '') }}"
+
+- name: Construction de l'image (seulement si ce tag n'existe pas)
+  community.docker.docker_image_build:
+    name: sae502/probe
+    tag: "{{ probe_tag }}"
+    path: "{{ sae_dir }}/probe/build"
+    rebuild: never
+
+- name: Dossier des secrets de la sonde
+  ansible.builtin.file:
+    path: "{{ sae_dir }}/probe/secrets"
+    state: directory
+    owner: "{{ probe_uid }}"
+    mode: "0500"
+
+- name: Secrets de la sonde
+  ansible.builtin.copy:
+    content: "{{ item.value }}\n"
+    dest: "{{ sae_dir }}/probe/secrets/{{ item.name }}"
+    owner: "{{ probe_uid }}"
+    mode: "0400"
+  loop:
+    - { name: radius_secret, value: "{{ vault_radius_secret }}" }
+    - { name: status_secret, value: "{{ vault_radius_status_secret }}" }
+    - { name: probe_password, value: "{{ vault_pw_sonde }}" }
+  no_log: true
+  notify: Redémarrer probe
