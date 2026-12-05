@@ -5,9 +5,9 @@
   ansible.builtin.template:
     src: "{{ item.src }}"
     dest: "{{ sae_dir }}/freeradius/{{ item.dest }}"
-    owner: root
-    group: root
-    mode: "0600"
+    owner: "{{ freerad_uid }}"
+    group: "{{ freerad_gid }}"
+    mode: "0640"
   loop:
     - { src: clients.conf.j2, dest: clients.conf }
     - { src: authorize.j2, dest: authorize }

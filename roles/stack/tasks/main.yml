@@ -1,3 +1,15 @@
 #SPDX-License-Identifier: MIT-0
 ---
 # tasks file for roles/stack
+- name: Fichier docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ sae_dir }}/docker-compose.yml"
+    mode: "0600"            # contient le mot de passe admin Grafana
+  no_log: true
+
+- name: Lancement de la stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ sae_dir }}"
+    state: present
+    pull: missing

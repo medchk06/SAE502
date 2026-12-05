@@ -1,0 +1,99 @@
+# {{ ansible_managed }}
+name: sae502
+
+networks:
+  {{ radius_net.name }}:
+    name: {{ radius_net.name }}
+    driver: bridge
+    ipam:
+      config:
+        - subnet: {{ radius_net.subnet }}
+          gateway: {{ radius_net.gateway }}
+
+services:
+  radius:
+    image: freeradius/freeradius-server:{{ versions.freeradius }}
+    container_name: ct-radius
+    hostname: radius
+    restart: unless-stopped
+    volumes:
+      - {{ sae_dir }}/freeradius/clients.conf:{{ radius_conf_dir }}/clients.conf:ro
+      - {{ sae_dir }}/freeradius/authorize:{{ radius_conf_dir }}/mods-config/files/authorize:ro
+      - {{ sae_dir }}/freeradius/status:{{ radius_conf_dir }}/sites-enabled/status:ro
+    networks:
+      {{ radius_net.name }}:
+        ipv4_address: {{ ips.radius }}
+
+{# --- services activés aux étapes suivantes ---
+  probe:
+    image: sae502/probe:{{ probe_tag }}
+    container_name: ct-probe
+    hostname: probe
+    restart: unless-stopped
+    environment:
+      RADIUS_HOST: radius
+      PROBE_INTERVAL: "{{ probe_interval }}"
+    volumes:
+      - {{ sae_dir }}/probe/secrets:/run/secrets:ro
+    depends_on: [radius]
+    networks:
+      {{ radius_net.name }}:
+        ipv4_address: {{ ips.probe }}
+
+  prometheus:
+    image: prom/prometheus:{{ versions.prometheus }}
+    container_name: ct-prometheus
+    hostname: prometheus
+    restart: unless-stopped
+    volumes:
+      - {{ sae_dir }}/prometheus:/etc/prometheus:ro
+    depends_on: [probe]
+    networks:
+      {{ radius_net.name }}:
+        ipv4_address: {{ ips.prometheus }}
+
+  alertmanager:
+    image: prom/alertmanager:{{ versions.alertmanager }}
+    container_name: ct-alertmanager
+    hostname: alertmanager
+    restart: unless-stopped
+    volumes:
+      - {{ sae_dir }}/alertmanager:/etc/alertmanager:ro
+    depends_on: [prometheus, mailpit]
+    networks:
+      {{ radius_net.name }}:
+        ipv4_address: {{ ips.alertmanager }}
+
+  mailpit:
+    image: axllent/mailpit:{{ versions.mailpit }}
+    container_name: ct-mailpit
+    hostname: mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      {{ radius_net.name }}:
+        ipv4_address: {{ ips.mailpit }}
+
+  grafana:
+    image: grafana/grafana:{{ versions.grafana }}
+    container_name: ct-grafana
+    hostname: grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "{{ vault_grafana_admin_password }}"
+      GF_SERVER_PROTOCOL: https
+      GF_SERVER_CERT_FILE: /etc/grafana/pki/grafana.crt
+      GF_SERVER_CERT_KEY: /etc/grafana/pki/grafana.key
+    volumes:
+      - {{ sae_dir }}/grafana/provisioning:/etc/grafana/provisioning:ro
+      - {{ sae_dir }}/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - {{ sae_dir }}/pki/grafana.crt:/etc/grafana/pki/grafana.crt:ro
+      - {{ sae_dir }}/pki/grafana.key:/etc/grafana/pki/grafana.key:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on: [prometheus]
+    networks:
+      {{ radius_net.name }}:
+        ipv4_address: {{ ips.grafana }}
+#}

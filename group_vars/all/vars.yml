@@ -1,6 +1,7 @@
 # --- Général ---
 admin_user: etudiant            # utilisateur de la VM
 sae_dir: /opt/sae502
+radius_conf_dir: /etc/freeradius
 
 # --- Réseau Docker ---
 radius_net:
