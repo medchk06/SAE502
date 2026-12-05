@@ -1,0 +1,6 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for roles/freeradius
+# uid/gid de l'utilisateur freerad DANS l'image (docker run --rm --entrypoint id <image> freerad)
+freerad_uid: 101
+freerad_gid: 101

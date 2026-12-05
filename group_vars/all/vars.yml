@@ -1,0 +1,46 @@
+# --- Général ---
+admin_user: etudiant            # utilisateur de la VM
+sae_dir: /opt/sae502
+radius_conf_dir: /etc/freeradius
+
+# --- Réseau Docker ---
+radius_net:
+  name: infra_radius
+  subnet: 172.30.50.0/24
+  gateway: 172.30.50.1
+
+ips:
+  radius: 172.30.50.10
+  probe: 172.30.50.11
+  prometheus: 172.30.50.12
+  alertmanager: 172.30.50.13
+  mailpit: 172.30.50.14
+  grafana: 172.30.50.15
+
+# --- Versions des images ---
+versions:
+  freeradius: "3.2.11"          
+  prometheus: "v3.16.0"          
+  alertmanager: "v0.35.1"       
+  mailpit: "v1.34.0"              
+  grafana: "13.2.7"             
+
+# --- Sonde ---
+probe_interval: 15
+probe_uid: 10001                # utilisateur non-root dans le conteneur sonde
+
+# --- Comptes RADIUS  ---
+radius_users:
+  - name: sonde_ok
+    password: "{{ vault_pw_sonde }}"
+    salt: "{{ vault_salt_sonde }}"
+  - name: alice
+    password: "{{ vault_pw_alice }}"
+    salt: "{{ vault_salt_alice }}"
+  - name: bob
+    password: "{{ vault_pw_bob }}"
+    salt: "{{ vault_salt_bob }}"
+
+# --- Alertes ---
+alert_mail_to: admin-reseau@sae502.lab
+alert_mail_from: alertmanager@sae502.lab

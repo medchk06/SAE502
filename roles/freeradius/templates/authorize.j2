@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# Mots de passe hachés SHA-512 (sel fixe = idempotence)
+{% for u in radius_users %}
+{{ u.name }}	Crypt-Password := "{{ u.password | password_hash('sha512', u.salt) }}"
+{% endfor %}

@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+
+client sonde {
+    ipaddr = {{ ips.probe }}
+    secret = {{ vault_radius_secret }}
+    shortname = ct-probe
+    require_message_authenticator = yes
+}
+
+# Pour les tests manuels depuis l'intérieur du conteneur radius
+client localhost {
+    ipaddr = 127.0.0.1
+    secret = {{ vault_radius_secret }}
+    require_message_authenticator = yes
+}

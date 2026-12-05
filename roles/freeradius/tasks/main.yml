@@ -1,0 +1,16 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/freeradius
+- name: Configuration FreeRADIUS générée
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ sae_dir }}/freeradius/{{ item.dest }}"
+    owner: "{{ freerad_uid }}"
+    group: "{{ freerad_gid }}"
+    mode: "0640"
+  loop:
+    - { src: clients.conf.j2, dest: clients.conf }
+    - { src: authorize.j2, dest: authorize }
+    - { src: status.j2, dest: status }
+  no_log: true          # les fichiers contiennent des secrets
+  notify: Redémarrer radius

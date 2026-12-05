@@ -1,0 +1,6 @@
+- name: Redémarrer radius
+  community.docker.docker_compose_v2:
+    project_src: "{{ sae_dir }}"
+    services: [radius]
+    state: restarted
+  when: (sae_dir ~ '/docker-compose.yml') is file
