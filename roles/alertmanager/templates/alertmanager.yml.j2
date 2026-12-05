@@ -1,0 +1,30 @@
+# {{ ansible_managed }}
+global:
+  smtp_smarthost: "mailpit:1025"
+  smtp_from: "{{ alert_mail_from }}"
+  smtp_require_tls: false
+
+templates:
+  - /etc/alertmanager/radius.tmpl
+
+route:
+  receiver: admin-mail
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: admin-mail
+      repeat_interval: 1h
+
+receivers:
+  - name: admin-mail
+    email_configs:
+      - to: "{{ alert_mail_to }}"
+        send_resolved: true
+        headers:
+{% raw %}
+          Subject: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} - {{ .CommonLabels.severity }}'
+        html: '{{ template "radius.html" . }}'
+{% endraw %}

@@ -51,7 +51,6 @@ services:
       {{ radius_net.name }}:
         ipv4_address: {{ ips.prometheus }}
 
-{# --- services activés aux étapes suivantes ---
   alertmanager:
     image: prom/alertmanager:{{ versions.alertmanager }}
     container_name: ct-alertmanager
@@ -75,6 +74,7 @@ services:
       {{ radius_net.name }}:
         ipv4_address: {{ ips.mailpit }}
 
+{# --- services activés aux étapes suivantes ---
   grafana:
     image: grafana/grafana:{{ versions.grafana }}
     container_name: ct-grafana
