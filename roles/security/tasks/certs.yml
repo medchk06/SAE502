@@ -1,0 +1,54 @@
+- name: Dossier PKI
+  ansible.builtin.file:
+    path: "{{ sae_dir }}/pki"
+    state: directory
+    mode: "0755"
+
+- name: Clé privée de l'AC
+  community.crypto.openssl_privatekey:
+    path: "{{ sae_dir }}/pki/ca.key"
+    mode: "0600"
+
+- name: CSR de l'AC
+  community.crypto.openssl_csr_pipe:
+    privatekey_path: "{{ sae_dir }}/pki/ca.key"
+    common_name: "SAE502 Test CA"
+    basic_constraints: ["CA:TRUE"]
+    basic_constraints_critical: true
+    key_usage: [keyCertSign, cRLSign]
+    key_usage_critical: true
+  register: ca_csr
+  changed_when: false
+
+- name: Certificat de l'AC (10 ans)
+  community.crypto.x509_certificate:
+    path: "{{ sae_dir }}/pki/ca.crt"
+    csr_content: "{{ ca_csr.csr }}"
+    privatekey_path: "{{ sae_dir }}/pki/ca.key"
+    provider: selfsigned
+    selfsigned_not_after: "+3650d"
+    mode: "0644"
+
+- name: Clé privée de Grafana
+  community.crypto.openssl_privatekey:
+    path: "{{ sae_dir }}/pki/grafana.key"
+    owner: "472"              # utilisateur grafana dans le conteneur
+    mode: "0400"
+
+- name: CSR de Grafana
+  community.crypto.openssl_csr_pipe:
+    privatekey_path: "{{ sae_dir }}/pki/grafana.key"
+    common_name: grafana
+    subject_alt_name: ["DNS:grafana", "DNS:localhost", "IP:127.0.0.1"]
+  register: grafana_csr
+  changed_when: false
+
+- name: Certificat de Grafana signé par l'AC (1 an)
+  community.crypto.x509_certificate:
+    path: "{{ sae_dir }}/pki/grafana.crt"
+    csr_content: "{{ grafana_csr.csr }}"
+    provider: ownca
+    ownca_path: "{{ sae_dir }}/pki/ca.crt"
+    ownca_privatekey_path: "{{ sae_dir }}/pki/ca.key"
+    ownca_not_after: "+365d"
+    mode: "0644"
