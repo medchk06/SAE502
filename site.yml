@@ -2,13 +2,13 @@
   hosts: all
   become: true
   roles:
-    - prerequisites
-    - security
-    - freeradius
-    - radius_probe
-    - prometheus
-    - mailpit
-    - alertmanager
-    - grafana
-    - stack
-    - validation
+    - { role: prerequisites, tags: prerequisites }
+    - { role: security,      tags: security }
+    - { role: freeradius,    tags: freeradius }
+    - { role: radius_probe,  tags: radius_probe }
+    - { role: prometheus,    tags: prometheus }
+    - { role: mailpit,       tags: mailpit }
+    - { role: alertmanager,  tags: alertmanager }
+    - { role: grafana,       tags: grafana }
+    - { role: stack,         tags: stack }
+    - { role: validation,    tags: validation }

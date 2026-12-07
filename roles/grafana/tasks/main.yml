@@ -1,3 +1,25 @@
 #SPDX-License-Identifier: MIT-0
 ---
 # tasks file for roles/grafana
+- name: Dossiers de provisioning
+  ansible.builtin.file:
+    path: "{{ sae_dir }}/grafana/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: [provisioning/datasources, provisioning/dashboards, dashboards]
+
+- name: Datasource et fournisseur de tableaux de bord
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ sae_dir }}/grafana/provisioning/{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - { src: datasource.yml, dest: datasources/datasource.yml }
+    - { src: dashboards.yml, dest: dashboards/dashboards.yml }
+  notify: Redémarrer grafana
+
+- name: Tableau de bord RADIUS
+  ansible.builtin.copy:
+    src: radius.json
+    dest: "{{ sae_dir }}/grafana/dashboards/radius.json"
+    mode: "0644"
