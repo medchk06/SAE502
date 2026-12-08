@@ -1,3 +1,71 @@
-#SPDX-License-Identifier: MIT-0
+#PDX-License-Identifier: MIT-0
 ---
 # tasks file for roles/validation
+- name: Test – métriques de la sonde (réessaie jusqu'à 60 s)
+  community.docker.docker_container_exec:
+    container: ct-prometheus
+    command: wget -qO- http://{{ ips.probe }}:9100/metrics
+  register: t_metrics
+  until: >-
+    'radius_up 1.0' in t_metrics.stdout
+    and 'radius_status_up 1.0' in t_metrics.stdout
+  retries: 12
+  delay: 5
+  changed_when: false
+
+- name: Test – compte valide accepté
+  community.docker.docker_container_exec:
+    container: ct-probe
+    argv:
+      - sh
+      - -c
+      - >-
+        printf 'User-Name=sonde_ok,User-Password=%s,Message-Authenticator=0x00'
+        "$(cat /run/secrets/probe_password)"
+        | radclient -x -r 1 -t 3 -S /run/secrets/radius_secret {{ ips.radius }}:1812 auth
+  register: t_valid
+  changed_when: false
+  failed_when: "'Access-Accept' not in t_valid.stdout"
+
+- name: Test – mauvais mot de passe refusé
+  community.docker.docker_container_exec:
+    container: ct-probe
+    argv:
+      - sh
+      - -c
+      - >-
+        echo 'User-Name=sonde_ok,User-Password=mauvais,Message-Authenticator=0x00'
+        | radclient -x -r 1 -t 3 -S /run/secrets/radius_secret {{ ips.radius }}:1812 auth
+  register: t_invalid
+  changed_when: false
+  failed_when: "'Access-Reject' not in t_invalid.stdout"
+
+- name: Test – toutes les cibles Prometheus sont up
+  community.docker.docker_container_exec:
+    container: ct-prometheus
+    command: wget -qO- http://localhost:9090/api/v1/targets
+  register: t_targets
+  changed_when: false
+  failed_when: >-
+    '"health":"up"' not in t_targets.stdout
+    or '"health":"down"' in t_targets.stdout
+
+- name: Test – aucune alerte en cours
+  community.docker.docker_container_exec:
+    container: ct-prometheus
+    command: wget -qO- http://localhost:9090/api/v1/alerts
+  register: t_alerts
+  changed_when: false
+  failed_when: "'\"state\":\"firing\"' in t_alerts.stdout"
+
+- name: Test – Grafana répond en HTTPS (certificat signé par notre AC)
+  ansible.builtin.uri:
+    url: https://127.0.0.1:3000/api/health
+    ca_path: "{{ sae_dir }}/pki/ca.crt"
+    return_content: true
+  register: t_grafana
+  failed_when: t_grafana.json.database | default('') != 'ok'
+
+- name: Résumé
+  ansible.builtin.debug:
+    msg: "✅ Accept/Reject corrects – métriques OK – cibles up – aucune alerte – Grafana HTTPS OK"
