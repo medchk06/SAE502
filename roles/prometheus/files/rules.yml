@@ -7,7 +7,7 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: "FreeRADIUS ne répond plus"
-          description: "Aucune réponse au Status-Server depuis 30 s."
+          description: "Aucune réponse (ni Accept ni Reject) sur le port 1812 depuis 30 s."
 
       - alert: RadiusAuthFailing
         expr: radius_up == 1 and on() radius_auth_ok{case="valid"} == 0

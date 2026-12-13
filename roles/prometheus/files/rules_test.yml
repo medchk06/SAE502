@@ -1,7 +1,10 @@
+# Tests unitaires des règles d'alerte : promtool test rules rules_test.yml
+# Lancement dans le conteneur : docker exec ct-prometheus promtool test rules /etc/prometheus/rules_test.yml
 rule_files:
   - rules.yml
 evaluation_interval: 15s
 tests:
+  # 1. RadiusDown : plus de réponse sur 1812 pendant 30 s
   - interval: 15s
     input_series:
       - series: 'radius_up{job="radius_probe",instance="probe:9100"}'
@@ -16,4 +19,95 @@ tests:
           - exp_labels: { severity: critical, job: radius_probe, instance: "probe:9100" }
             exp_annotations:
               summary: "FreeRADIUS ne répond plus"
-              description: "Aucune réponse au Status-Server depuis 30 s."
+              description: "Aucune réponse (ni Accept ni Reject) sur le port 1812 depuis 30 s."
+
+  # 2. RadiusAuthFailing : le serveur répond mais refuse le compte valide
+  - interval: 15s
+    input_series:
+      - series: 'radius_up{job="radius_probe",instance="probe:9100"}'
+        values: '1x8'
+      - series: 'radius_auth_ok{case="valid",job="radius_probe",instance="probe:9100"}'
+        values: '1 1 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: RadiusAuthFailing
+        exp_alerts: []
+      - eval_time: 90s
+        alertname: RadiusAuthFailing
+        exp_alerts:
+          - exp_labels: { severity: critical, job: radius_probe, instance: "probe:9100" }
+            exp_annotations:
+              summary: "Un compte valide est refusé"
+              description: "Le serveur répond mais refuse sonde_ok (secret ou comptes cassés ?)."
+
+  # 3. RadiusAcceptsInvalid : le serveur accepte un mauvais mot de passe
+  - interval: 15s
+    input_series:
+      - series: 'radius_up{job="radius_probe",instance="probe:9100"}'
+        values: '1x8'
+      - series: 'radius_auth_ok{case="invalid",job="radius_probe",instance="probe:9100"}'
+        values: '1 1 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: RadiusAcceptsInvalid
+        exp_alerts: []
+      - eval_time: 90s
+        alertname: RadiusAcceptsInvalid
+        exp_alerts:
+          - exp_labels: { severity: critical, job: radius_probe, instance: "probe:9100" }
+            exp_annotations:
+              summary: "Un mauvais mot de passe est accepté"
+              description: "FAILLE : le serveur accepte un mot de passe faux."
+
+  # 4. RadiusSlow : plus d'une seconde pendant 2 min
+  - interval: 15s
+    input_series:
+      - series: 'radius_auth_duration_seconds{case="valid",job="radius_probe",instance="probe:9100"}'
+        values: '0.07 0.07 1.5x14'
+    alert_rule_test:
+      - eval_time: 60s
+        alertname: RadiusSlow
+        exp_alerts: []
+      - eval_time: 180s
+        alertname: RadiusSlow
+        exp_alerts:
+          - exp_labels: { severity: warning, case: valid, job: radius_probe, instance: "probe:9100" }
+            exp_annotations:
+              summary: "FreeRADIUS lent"
+              description: "Temps de réponse : 1.5s."
+
+  # 5. RadiusStatusDown : l'authentification marche, le port 18121 non
+  - interval: 15s
+    input_series:
+      - series: 'radius_up{job="radius_probe",instance="probe:9100"}'
+        values: '1x14'
+      - series: 'radius_status_up{job="radius_probe",instance="probe:9100"}'
+        values: '1 1 0x12'
+    alert_rule_test:
+      - eval_time: 60s
+        alertname: RadiusStatusDown
+        exp_alerts: []
+      - eval_time: 180s
+        alertname: RadiusStatusDown
+        exp_alerts:
+          - exp_labels: { severity: warning, job: radius_probe, instance: "probe:9100" }
+            exp_annotations:
+              summary: "Statistiques FreeRADIUS indisponibles"
+              description: "L'authentification fonctionne mais le serveur de statut (18121) ne répond plus."
+
+  # 6. RadiusProbeDown : Prometheus ne joint plus la sonde
+  - interval: 15s
+    input_series:
+      - series: 'up{job="radius_probe",instance="probe:9100"}'
+        values: '1 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: RadiusProbeDown
+        exp_alerts: []
+      - eval_time: 90s
+        alertname: RadiusProbeDown
+        exp_alerts:
+          - exp_labels: { severity: warning, job: radius_probe, instance: "probe:9100" }
+            exp_annotations:
+              summary: "La sonde ne répond plus"
+              description: "Supervision aveugle : ct-probe ne répond pas."

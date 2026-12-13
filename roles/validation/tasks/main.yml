@@ -1,4 +1,3 @@
-#PDX-License-Identifier: MIT-0
 ---
 # tasks file for roles/validation
 - name: Test – métriques de la sonde (réessaie jusqu'à 60 s)
@@ -40,23 +39,28 @@
   changed_when: false
   failed_when: "'Access-Reject' not in t_invalid.stdout"
 
-- name: Test – toutes les cibles Prometheus sont up
+- name: Test – toutes les cibles Prometheus sont up (réessaie jusqu'à 60 s)
   community.docker.docker_container_exec:
     container: ct-prometheus
     command: wget -qO- http://localhost:9090/api/v1/targets
   register: t_targets
+  until: >-
+    '"health":"up"' in t_targets.stdout
+    and '"health":"down"' not in t_targets.stdout
+    and '"health":"unknown"' not in t_targets.stdout
+  retries: 12
+  delay: 5
   changed_when: false
-  failed_when: >-
-    '"health":"up"' not in t_targets.stdout
-    or '"health":"down"' in t_targets.stdout
 
-- name: Test – aucune alerte en cours
+- name: Test – aucune alerte en cours (réessaie jusqu'à 2 min)
   community.docker.docker_container_exec:
     container: ct-prometheus
     command: wget -qO- http://localhost:9090/api/v1/alerts
   register: t_alerts
+  until: "'\"state\":\"firing\"' not in t_alerts.stdout"
+  retries: 24
+  delay: 5
   changed_when: false
-  failed_when: "'\"state\":\"firing\"' in t_alerts.stdout"
 
 - name: Test – Grafana répond en HTTPS (certificat signé par notre AC)
   ansible.builtin.uri:
@@ -64,7 +68,9 @@
     ca_path: "{{ sae_dir }}/pki/ca.crt"
     return_content: true
   register: t_grafana
-  failed_when: t_grafana.json.database | default('') != 'ok'
+  until: t_grafana.json is defined and t_grafana.json.database | default('') == 'ok'
+  retries: 12
+  delay: 5
 
 - name: Résumé
   ansible.builtin.debug:
