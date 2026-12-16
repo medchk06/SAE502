@@ -1,0 +1,13 @@
+{{ define "radius.html" }}
+<h2>{{ .Status | toUpper }} – {{ .CommonLabels.alertname }}</h2>
+{{ range .Alerts }}
+<p><b>Gravité :</b> {{ .Labels.severity }}<br>
+<b>Résumé :</b> {{ .Annotations.summary }}<br>
+<b>Détail :</b> {{ .Annotations.description }}<br>
+<b>Début :</b> {{ .StartsAt.Format "02/01/2006 15:04:05" }}<br>
+{{ if eq $.Status "resolved" }}<b>Fin :</b> {{ .EndsAt.Format "02/01/2006 15:04:05" }}<br>{{ end }}
+<b>Conteneur :</b> ct-radius</p>
+{{ end }}
+<p>Tableau de bord : https://127.0.0.1:3000/d/radius<br>
+Première action : <code>docker logs ct-radius</code></p>
+{{ end }}

@@ -1,0 +1,49 @@
+---
+- name: Test de panne volontaire de FreeRADIUS
+  hosts: all
+  become: true
+  vars:
+    mailpit_api: http://127.0.0.1:8025/api/v1
+  tasks:
+    - name: Vider la boîte Mailpit
+      ansible.builtin.uri:
+        url: "{{ mailpit_api }}/messages"
+        method: DELETE
+
+    - name: PANNE – arrêt de FreeRADIUS
+      community.docker.docker_compose_v2:
+        project_src: "{{ sae_dir }}"
+        services: [radius]
+        state: stopped
+
+    - name: Attente du courriel FIRING (max 3 min)
+      ansible.builtin.uri:
+        url: "{{ mailpit_api }}/search?query=subject:FIRING"
+        return_content: true
+      register: firing
+      until: firing.json.messages_count | int > 0
+      retries: 18
+      delay: 10
+
+    - name: RÉPARATION – redémarrage de FreeRADIUS
+      community.docker.docker_compose_v2:
+        project_src: "{{ sae_dir }}"
+        services: [radius]
+        state: present
+
+    - name: Attente du courriel RESOLVED (max 6 min)
+      ansible.builtin.uri:
+        url: "{{ mailpit_api }}/search?query=subject:RESOLVED"
+        return_content: true
+      register: resolved
+      until: resolved.json.messages_count | int > 0
+      retries: 36
+      delay: 10
+
+    - name: Contrôle final – tout est revenu à la normale
+      ansible.builtin.include_role:
+        name: validation
+
+    - name: Résultat
+      ansible.builtin.debug:
+        msg: "✅ Panne détectée, alerte reçue, service rétabli, résolution reçue, tests OK"

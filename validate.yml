@@ -1,0 +1,4 @@
+- name: Tests de bon fonctionnement
+  hosts: all
+  become: true
+  roles: [validation]

@@ -1,3 +1,17 @@
 #SPDX-License-Identifier: MIT-0
 ---
 # tasks file for roles/prometheus
+- name: prometheus.yml
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ sae_dir }}/prometheus/prometheus.yml"
+    mode: "0644"
+  notify: Redémarrer prometheus
+
+- name: Règles d'alerte et leurs tests
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ sae_dir }}/prometheus/{{ item }}"
+    mode: "0644"
+  loop: [rules.yml, rules_test.yml]
+  notify: Redémarrer prometheus

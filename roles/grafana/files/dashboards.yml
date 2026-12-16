@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: sae502
+    folder: SAE502
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

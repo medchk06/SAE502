@@ -1,0 +1,26 @@
+---
+- name: Suppression de l'infrastructure
+  hosts: all
+  become: true
+  tasks:
+    - name: Le fichier docker-compose.yml existe-t-il ?
+      ansible.builtin.stat:
+        path: "{{ sae_dir }}/docker-compose.yml"
+      register: compose_file
+
+    - name: Arrêt et suppression des conteneurs, du réseau et des volumes
+      community.docker.docker_compose_v2:
+        project_src: "{{ sae_dir }}"
+        state: absent
+        remove_volumes: true
+      when: compose_file.stat.exists
+
+    - name: Suppression des images de la sonde
+      ansible.builtin.shell: docker images sae502/probe -q | xargs -r docker rmi -f
+      register: rmi
+      changed_when: rmi.stdout | length > 0
+
+    - name: Suppression des fichiers générés
+      ansible.builtin.file:
+        path: "{{ sae_dir }}"
+        state: absent

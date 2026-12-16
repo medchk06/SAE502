@@ -1,3 +1,16 @@
 #SPDX-License-Identifier: MIT-0
 ---
 # tasks file for roles/alertmanager
+- name: alertmanager.yml
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: "{{ sae_dir }}/alertmanager/alertmanager.yml"
+    mode: "0644"
+  notify: Redémarrer alertmanager
+
+- name: Gabarit du courriel
+  ansible.builtin.copy:
+    src: radius.tmpl
+    dest: "{{ sae_dir }}/alertmanager/radius.tmpl"
+    mode: "0644"
+  notify: Redémarrer alertmanager

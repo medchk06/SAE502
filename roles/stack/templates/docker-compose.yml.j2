@@ -24,7 +24,6 @@ services:
       {{ radius_net.name }}:
         ipv4_address: {{ ips.radius }}
 
-{# --- services activés aux étapes suivantes ---
   probe:
     image: sae502/probe:{{ probe_tag }}
     container_name: ct-probe
@@ -96,4 +95,3 @@ services:
     networks:
       {{ radius_net.name }}:
         ipv4_address: {{ ips.grafana }}
-#}
