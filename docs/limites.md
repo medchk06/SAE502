@@ -12,6 +12,7 @@
 | **Comptes dans un fichier** | ajout manuel dans `vars.yml` et le Vault | base SQL ou annuaire LDAP |
 | **Pas de healthcheck Docker** | `depends_on` n'attend que le démarrage, pas la disponibilité | `healthcheck` + `condition: service_healthy` |
 | **Rôle `mailpit` vide** | rôle présent pour la lisibilité, sans tâche | y placer un healthcheck ou le supprimer |
+| **Validation avant les handlers** | après une modification, la validation du même passage peut voir l'ancienne configuration | relancer `validate.yml` ; ou passer la validation en `post_tasks` |
 | **Tag `stack` dépendant de `radius_probe`** | `--tags stack` seul échoue (`probe_tag` non défini) | calculer `probe_tag` dans `stack`, ou le garder dans un fichier |
 | **Mises à jour automatiques d'Ubuntu** | ont déjà coupé la liaison VM ↔ conteneurs | redémarrage de Docker après mise à jour ; fenêtre de maintenance |
 | **RADIUS sur UDP** | même avec Message-Authenticator, MD5 reste la base du protocole | RadSec (RADIUS sur TLS) quand FreeRADIUS et les équipements le permettent |

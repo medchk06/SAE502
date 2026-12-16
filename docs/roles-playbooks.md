@@ -49,7 +49,7 @@ ne redéploie que Grafana.
 | 7 | `alertmanager` | `alertmanager.yml` (route, destinataire, `send_resolved`), gabarit HTML du mail | Redémarrer alertmanager |
 | 8 | `grafana` | datasource Prometheus (uid `prometheus`) et tableau de bord `radius.json` provisionnés par fichiers | Redémarrer grafana |
 | 9 | `stack` | génère `docker-compose.yml` (`0600`, contient le mot de passe admin Grafana) et lance la stack (`docker_compose_v2`) | — |
-| 10 | `validation` | 6 tests automatiques (voir {doc}`tests`), exécutés en `post_tasks`, **après** les handlers | — |
+| 10 | `validation` | 6 tests automatiques (voir {doc}`tests`), avec réessais | — |
 
 ### Pourquoi cet ordre ?
 
@@ -59,7 +59,11 @@ ne redéploie que Grafana.
 - Les rôles de service (3 à 8) **préparent seulement leurs fichiers** dans
   `/opt/sae502`.
 - `stack` génère le compose et lance tout quand tous les fichiers sont prêts.
-- `validation` vérifie à la fin, après les redémarrages déclenchés par les handlers.
+- `validation` vérifie à la fin. Ses tests **réessaient** pendant un délai limité, le temps qu'un service fraîchement démarré réponde.
+
+:::{note}
+Ansible exécute les **handlers** à la fin du play, donc **après** le rôle `validation`. Après une modification de configuration, la validation de ce même passage peut encore voir l'ancienne configuration. Il faut relancer `ansible-playbook validate.yml -K` pour vérifier la nouvelle. Amélioration possible : déplacer la validation dans `post_tasks`, qui s'exécutent après les handlers.
+:::
 
 ### Pourquoi un rôle par service ?
 

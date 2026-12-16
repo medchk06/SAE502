@@ -17,7 +17,7 @@
 | 07/12/2026 | Rôle `validation`, `chaos_test.yml`, `teardown.yml`, `tests/idempotence.sh` | Test de panne réussi : mail FIRING en environ 1 min 10 |
 | 08/12/2026 | Grafana et Mailpit injoignables depuis la VM après les mises à jour automatiques | `systemctl restart docker` ; lancer `validate.yml` avant chaque séance |
 | 08/12/2026 | Alerte `RadiusSlow` (1,1 s par connexion) | Cause : passlib applique 656 000 tours de SHA-512 → `rounds=5000`, latence 0,07 s |
-| 08/12/2026 | Tests de validation exécutés trop tôt après un redémarrage | Réessais ajoutés ; validation déplacée en `post_tasks`, après les handlers |
+| 08/12/2026 | Tests de validation exécutés trop tôt après un redémarrage | Réessais ajoutés dans les tests de validation |
 | 08/12/2026 | Test `--from-scratch` | Tout reconstruit depuis zéro, 2ᵉ exécution `changed=0` |
 | 09/12/2026 | Préparation de la séance 1 (présentation synthétique) | Plan calqué sur la grille d’évaluation |
 | 13/12/2026 | Documentation Sphinx, tutoriel du repreneur, veille | Tests `promtool` étendus aux 6 alertes |
