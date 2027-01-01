@@ -29,11 +29,27 @@ Containers live on a dedicated Docker network `infra_radius` (172.30.50.0/24):
 | `ct-mailpit` | .14 | Test mail server (receives alerts) |
 | `ct-grafana` | .15 | Dashboards (HTTPS) |
 
-```text
-ct-probe ──UDP 1812──▶ ct-radius
-ct-prometheus ──TCP 9100──▶ ct-probe
-ct-prometheus ──TCP 9093──▶ ct-alertmanager ──SMTP 1025──▶ ct-mailpit
-ct-grafana ──TCP 9090──▶ ct-prometheus
+```mermaid
+flowchart LR
+    admin["Administrator<br/>SSH tunnel"]
+    subgraph vm["Ubuntu Server 26.04 VM"]
+        subgraph net["Docker network infra_radius"]
+            probe["ct-probe<br/>Python probe"]
+            radius["ct-radius<br/>FreeRADIUS"]
+            prom["ct-prometheus<br/>metrics and 6 alerts"]
+            am["ct-alertmanager"]
+            mail["ct-mailpit<br/>test mailbox"]
+            graf["ct-grafana<br/>dashboard"]
+        end
+    end
+    probe -->|"authentication<br/>every 15 s<br/>UDP 1812"| radius
+    probe -->|"statistics<br/>UDP 18121"| radius
+    prom -->|"metrics<br/>TCP 9100"| probe
+    prom -->|"alerts<br/>TCP 9093"| am
+    am -->|"SMTP 1025"| mail
+    graf -->|"queries<br/>TCP 9090"| prom
+    admin -.->|"HTTPS 3000"| graf
+    admin -.->|"HTTP 8025"| mail
 ```
 
 Only Grafana (3000) and Mailpit (8025) are published, on `127.0.0.1` only.
@@ -58,7 +74,13 @@ does not recognise the `sudo-rs` password prompt.
 sudo apt install -y git ansible-core
 git clone https://github.com/medchk06/SAE502.git ~/SAE502 && cd ~/SAE502
 ansible-galaxy collection install -r requirements.yml
+
+# The Vault in this repository is encrypted with my password: create your own
 echo 'my-vault-password' > .vault_pass && chmod 600 .vault_pass   # never committed
+cp vault.example.yml group_vars/all/vault.yml
+nano group_vars/all/vault.yml       # replace every value
+ansible-vault encrypt group_vars/all/vault.yml
+
 ansible-playbook site.yml -K        # full deployment + 6 automatic checks
 ansible-playbook site.yml -K        # second run: changed=0
 ```

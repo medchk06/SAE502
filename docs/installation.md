@@ -42,8 +42,14 @@ chmod 600 .vault_pass
 ansible-vault view group_vars/all/vault.yml     # vérifier qu'il se déchiffre
 ```
 
-Pour repartir avec ses propres secrets : `ansible-vault create group_vars/all/vault.yml`
-avec les variables listées dans {doc}`variables`.
+Pour repartir avec ses propres secrets, copier le modèle, remplacer toutes les valeurs,
+puis chiffrer :
+
+```bash
+cp vault.example.yml group_vars/all/vault.yml
+nano group_vars/all/vault.yml
+ansible-vault encrypt group_vars/all/vault.yml
+```
 
 ## 4. Déployer
 
