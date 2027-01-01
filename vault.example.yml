@@ -1,0 +1,25 @@
+---
+# Modèle du fichier de secrets. Toutes les valeurs ci-dessous sont fictives.
+#
+# 1. cp vault.example.yml group_vars/all/vault.yml
+# 2. remplacer toutes les valeurs
+# 3. ansible-vault encrypt group_vars/all/vault.yml
+#
+# Ne jamais commiter group_vars/all/vault.yml sans l'avoir chiffré.
+
+# Secrets RADIUS (openssl rand -hex 24)
+vault_radius_secret: "REMPLACER_secret_radius"
+vault_radius_status_secret: "REMPLACER_secret_statut"
+
+# Comptes RADIUS de test
+vault_pw_sonde: "REMPLACER_mot_de_passe_sonde"
+vault_pw_alice: "REMPLACER_mot_de_passe_alice"
+vault_pw_bob: "REMPLACER_mot_de_passe_bob"
+
+# Un sel différent par compte : 16 caractères parmi a-z A-Z 0-9 (openssl rand -hex 8)
+vault_salt_sonde: "REMPLACERsonde00"
+vault_salt_alice: "REMPLACERalice00"
+vault_salt_bob: "REMPLACERbob0000"
+
+# Compte admin de Grafana
+vault_grafana_admin_password: "REMPLACER_mot_de_passe_grafana"

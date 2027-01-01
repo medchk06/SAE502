@@ -17,6 +17,13 @@ l'authentification échoue.
 
 📄 Cahier des charges : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md)
 
+## Technologies
+
+- **Automatisation :** Ansible (10 rôles), Ansible Vault, Docker Compose
+- **Authentification :** FreeRADIUS 3.2
+- **Supervision :** Prometheus, Alertmanager, Grafana, sonde en Python
+- **Tests :** pytest, promtool, playbooks de validation et de panne
+
 ## Architecture
 
 Une VM Ubuntu Server 26.04 (VMware) avec Docker, Docker Compose et Ansible.
@@ -31,11 +38,27 @@ Les conteneurs sont sur un réseau Docker dédié, `infra_radius` (172.30.50.0/2
 | `ct-mailpit` | .14 | Serveur mail de test (reçoit les alertes) |
 | `ct-grafana` | .15 | Tableau de bord (HTTPS) |
 
-```text
-ct-probe ──UDP 1812──▶ ct-radius
-ct-prometheus ──TCP 9100──▶ ct-probe
-ct-prometheus ──TCP 9093──▶ ct-alertmanager ──SMTP 1025──▶ ct-mailpit
-ct-grafana ──TCP 9090──▶ ct-prometheus
+```mermaid
+flowchart LR
+    admin["Administrateur<br/>tunnel SSH"]
+    subgraph vm["VM Ubuntu Server 26.04"]
+        subgraph net["Réseau Docker infra_radius"]
+            probe["ct-probe<br/>sonde Python"]
+            radius["ct-radius<br/>FreeRADIUS"]
+            prom["ct-prometheus<br/>métriques et 6 alertes"]
+            am["ct-alertmanager"]
+            mail["ct-mailpit<br/>mails de test"]
+            graf["ct-grafana<br/>tableau de bord"]
+        end
+    end
+    probe -->|"authentification<br/>toutes les 15 s<br/>UDP 1812"| radius
+    probe -->|"statistiques<br/>UDP 18121"| radius
+    prom -->|"métriques<br/>TCP 9100"| probe
+    prom -->|"alertes<br/>TCP 9093"| am
+    am -->|"SMTP 1025"| mail
+    graf -->|"requêtes<br/>TCP 9090"| prom
+    admin -.->|"HTTPS 3000"| graf
+    admin -.->|"HTTP 8025"| mail
 ```
 
 Seuls Grafana (3000) et Mailpit (8025) sont publiés, et uniquement sur `127.0.0.1`.
@@ -50,7 +73,7 @@ Les ports RADIUS ne sont jamais exposés.
 | `chaos_test.yml` | arrête FreeRADIUS exprès, attend l'alerte, le redémarre |
 | `teardown.yml` | supprime toute l'infrastructure |
 
-## Démarrage rapide
+## Installation
 
 Prérequis : Ubuntu Server 26.04 avec `sudo`. Sur 26.04, revenir d'abord au sudo
 classique (`sudo update-alternatives --config sudo` → `sudo.ws`) : le `become`
@@ -60,13 +83,21 @@ d'Ansible ne reconnaît pas l'invite de mot de passe de `sudo-rs`.
 sudo apt install -y git ansible-core
 git clone https://github.com/medchk06/SAE502.git ~/SAE502 && cd ~/SAE502
 ansible-galaxy collection install -r requirements.yml
+
+# Le Vault du dépôt est chiffré avec mon mot de passe : créer le sien
 echo 'mot-de-passe-du-vault' > .vault_pass && chmod 600 .vault_pass   # jamais commité
+cp vault.example.yml group_vars/all/vault.yml
+nano group_vars/all/vault.yml       # remplacer toutes les valeurs
+ansible-vault encrypt group_vars/all/vault.yml
+
 ansible-playbook site.yml -K        # déploiement complet + 6 vérifications
 ansible-playbook site.yml -K        # 2ᵉ exécution : changed=0
 ```
 
 `-K` demande le mot de passe sudo ; le mot de passe du Vault est lu dans `.vault_pass`
 (voir `ansible.cfg`).
+
+## Utilisation
 
 Accès à Grafana et Mailpit par un tunnel SSH depuis le poste de l'administrateur :
 
@@ -94,6 +125,31 @@ dans le Vault) et Mailpit sur `http://localhost:8025`.
 - `require_message_authenticator = yes` contre BlastRADIUS (CVE-2024-3596)
 - Autorité de certification de test générée par Ansible, Grafana servi en HTTPS
 - Pare-feu `ufw` ; ports RADIUS jamais publiés
+
+## Difficultés et apprentissages
+
+| Problème rencontré | Cause | Solution |
+|---|---|---|
+| Ansible bloqué à l'élévation de droits | Ubuntu 26.04 utilise `sudo-rs`, dont Ansible ne reconnaît pas l'invite | retour au sudo classique |
+| FreeRADIUS redémarrait en boucle | fichiers illisibles par l'utilisateur du conteneur (vu en mode `-X`) | propriétaire `101:101`, droits `0640` |
+| Authentification en 1,1 s, signalée par l'alerte `RadiusSlow` | 656 000 tours de SHA-512 par défaut | `rounds=5000`, latence de 0,07 s |
+| Validation en échec juste après un redémarrage | services pas encore prêts | réessais limités dans le temps |
+| Fausse « FAILLE » dans Grafana pendant une panne | absence de réponse confondue avec un mauvais résultat | état « INCONNU » quand RADIUS ne répond pas |
+
+Ce que j'en retiens :
+
+- un conteneur démarré ne prouve pas que le service fonctionne : il faut tester l'usage réel ;
+- une alerte se teste comme du code, avec `promtool` puis avec une vraie panne ;
+- mesurer la performance dès le prototype évite de découvrir la lenteur à la fin.
+
+Dans le test de panne, le mail d'alerte arrive environ **1 min 10** après l'arrêt de
+FreeRADIUS. Les limites connues (un seul serveur, supervision sur la même VM, PAP
+seulement) sont détaillées dans [docs/limites.md](docs/limites.md).
+
+## Ma part
+
+J'ai rédigé le cahier des charges, écrit les rôles Ansible, la sonde Python, les règles
+d'alerte, le tableau de bord, les tests et la documentation.
 
 ## Avancement
 

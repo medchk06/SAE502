@@ -4,3 +4,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 docs/_build/
+
+# Secrets et clés
+.env
+*.key
+*.pem
+vault.dec.yml
